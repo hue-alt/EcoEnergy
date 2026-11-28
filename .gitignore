@@ -1,0 +1,9 @@
+build/
+.gradle/
+target/
+node_modules/
+dist/
+.idea/
+.vscode/
+.env
+.env.*
