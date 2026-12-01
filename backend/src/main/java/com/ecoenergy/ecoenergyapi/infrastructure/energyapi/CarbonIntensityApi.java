@@ -1,6 +1,7 @@
 package com.ecoenergy.ecoenergyapi.infrastructure.energyapi;
 
-import com.ecoenergy.ecoenergyapi.domain.energy.EnergyForecast;
+import
+        com.ecoenergy.ecoenergyapi.domain.energy.EnergyForecast;
 import com.ecoenergy.ecoenergyapi.domain.energy.ForecastData;
 import com.ecoenergy.ecoenergyapi.domain.energy.FuelType;
 import com.ecoenergy.ecoenergyapi.domain.energy.OneInterval;
@@ -82,7 +83,7 @@ public class CarbonIntensityApi implements EnergyForecast {
             Optional<FuelType> fuel = FuelType.nameCheck(fuelDto.fuel());
             if (fuel.isPresent()) {
                 double current = shares.getOrDefault(fuel.get(), 0.0);
-                shares.put(fuel.get(), current + fuelDto.percantage());
+                shares.put(fuel.get(), current + fuelDto.perc());
             }
         }
         return shares;
@@ -94,6 +95,6 @@ public class CarbonIntensityApi implements EnergyForecast {
     private record CarbonSlotDto(OffsetDateTime from, OffsetDateTime to, List<CarbonFuelDto> generationmix) {
     }
 
-    private record CarbonFuelDto(String fuel, double percantage) {
+    private record CarbonFuelDto(String fuel, double perc) {
     }
 }
