@@ -5,3 +5,7 @@ spring:
 server:
   port: ${PORT:8080}
 
+ecoenergy:
+  carbon-api:
+    base-url: ${CARBON_API_BASE_URL:https://api.carbonintensity.org.uk}
+

@@ -1,5 +1,8 @@
 package com.ecoenergy.ecoenergyapi.domain.energy;
 
+import com.ecoenergy.ecoenergyapi.domain.exception.DomainValidationException;
+import com.ecoenergy.ecoenergyapi.domain.exception.ErrorCodes;
+import com.ecoenergy.ecoenergyapi.domain.exception.ExternalForecastUnavailableException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -41,14 +44,16 @@ public class ChargingWindowFinderTest {
         ChargingWindowFinder finder = new ChargingWindowFinder(fake, clock);
         try {
             finder.findBestWindow(0);
-            fail("Expected IllegalArgumentException");
-        } catch (IllegalArgumentException ignored) {
+            fail("Expected DomainValidationException");
+        } catch (DomainValidationException ex) {
+            assertEquals(ErrorCodes.INVALID_CHARGING_HOURS, ex.getErrorcode());
         }
 
         try {
             finder.findBestWindow(7);
-            fail("Expected IllegalArgumentException");
-        } catch (IllegalArgumentException ignored) {
+            fail("Expected DomainValidationException");
+        } catch (DomainValidationException ex) {
+            assertEquals(ErrorCodes.INVALID_CHARGING_HOURS, ex.getErrorcode());
         }
     }
 
@@ -99,8 +104,9 @@ public class ChargingWindowFinderTest {
 
         try {
             finder.findBestWindow(2);
-            fail("Expected IllegalArgumentException");
-        } catch (IllegalArgumentException ignored) {
+            fail("Expected ExternalForecastUnavailableException");
+        } catch (ExternalForecastUnavailableException ex) {
+            assertEquals(ErrorCodes.FORECAST_UNAVAILABLE, ex.getErrorcode());
         }
     }
 

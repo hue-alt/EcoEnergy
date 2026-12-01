@@ -1,5 +1,9 @@
 package com.ecoenergy.ecoenergyapi.domain.energy;
 
+import com.ecoenergy.ecoenergyapi.domain.exception.DomainValidationException;
+import com.ecoenergy.ecoenergyapi.domain.exception.ErrorCodes;
+import com.ecoenergy.ecoenergyapi.domain.exception.ExternalForecastUnavailableException;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,7 +31,7 @@ public class ChargingWindowFinder {
 
     public ChargingWindowResult findBestWindow(int duration){
         if(duration < MINIMUMHOURS || duration > MAXIMUMHOURS){
-            throw new IllegalArgumentException();
+            throw new DomainValidationException(ErrorCodes.INVALID_CHARGING_HOURS, "Charging hours must be between 1 and 6");
         }
         int requiredslots = SLOTSPERHOUR *  duration;
         Instant start = clock.instant();
@@ -73,7 +77,7 @@ public class ChargingWindowFinder {
             }
         }
         if(beststart == null || bestend == null){
-            throw new IllegalArgumentException();
+            throw new ExternalForecastUnavailableException("No continuous charging window available for " + duration + " hours");
         }
         bestaverage = Math.round(bestaverage * 100.0) / 100.0;
         long expectedSlots = Duration.between(start, end).toMinutes() / 30;
