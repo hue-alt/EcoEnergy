@@ -96,5 +96,6 @@ public class CarbonIntensityApi implements EnergyForecast {
     }
 
     private record CarbonFuelDto(String fuel, double perc) {
+
     }
 }
