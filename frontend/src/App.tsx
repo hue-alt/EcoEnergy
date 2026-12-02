@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from './api/client';
+import { EnergyMixSection } from './components/EnergyMixSection';
 import type { HealthResponse } from './types/api';
 
 export function App() {
@@ -21,10 +22,7 @@ export function App() {
       </header>
 
       <main>
-        <section>
-          <h2>1. UK 3-Day Energy Mix</h2>
-          <p>Lab 7 module placeholder.</p>
-        </section>
+        <EnergyMixSection />
 
         <section>
           <h2>2. Optimal Charging Window (1-6h)</h2>
