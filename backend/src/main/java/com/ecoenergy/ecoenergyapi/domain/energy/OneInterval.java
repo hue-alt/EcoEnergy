@@ -2,7 +2,7 @@ package com.ecoenergy.ecoenergyapi.domain.energy;
 
 import java.util.Map;
 
-public record OneInterval(TimeInterval timeinterval, Map<FuelType, Double>fuelusepercentage) {
+public record OneInterval(TimeInterval timeinterval, Map<FuelType, Double>fuelusepercentage) implements Comparable<OneInterval> {
     public OneInterval {
         if(timeinterval == null){
             throw new IllegalArgumentException("timeinterval is null");
@@ -15,6 +15,11 @@ public record OneInterval(TimeInterval timeinterval, Map<FuelType, Double>fuelus
             }
         }
         fuelusepercentage = Map.copyOf(fuelusepercentage);
+    }
+
+    @Override
+    public int compareTo(OneInterval other) {
+        return timeinterval.compareTo(other.timeinterval);
     }
 
     public double percentageFor(FuelType fuel) {

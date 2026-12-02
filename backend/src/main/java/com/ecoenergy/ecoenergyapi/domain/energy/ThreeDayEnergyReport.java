@@ -2,7 +2,6 @@ package com.ecoenergy.ecoenergyapi.domain.energy;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 public record ThreeDayEnergyReport(List<DailyEnergyReport> days,
                                    LocalDate cleanestday, boolean partialdata, boolean data) {

@@ -9,12 +9,16 @@ import com.ecoenergy.ecoenergyapi.domain.exception.ExternalForecastUnavailableEx
 import com.ecoenergy.ecoenergyapi.domain.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.Clock;
+import java.util.List;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -61,5 +65,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
         return buildError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_ERROR.name(), "Missing required parameter '" + ex.getParameterName() + "'");
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
+        List<FieldError> fieldErrors = ex.getBindingResult().getFieldErrors();
+        String message = "Validation failed";
+        if (!fieldErrors.isEmpty()) {
+            FieldError first = fieldErrors.get(0);
+            message = first.getField() + ": " + first.getDefaultMessage();
+        }
+        return buildError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_ERROR.name(), message);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return buildError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_ERROR.name(), "Malformed request body");
     }
 }

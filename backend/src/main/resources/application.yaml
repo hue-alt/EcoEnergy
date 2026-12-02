@@ -16,4 +16,6 @@ server:
 ecoenergy:
   carbon-api:
     base-url: ${CARBON_API_BASE_URL:https://api.carbonintensity.org.uk}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 

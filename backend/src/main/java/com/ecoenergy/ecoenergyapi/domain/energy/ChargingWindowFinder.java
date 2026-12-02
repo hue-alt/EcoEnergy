@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collections;
 
 public class ChargingWindowFinder {
     private static final ZoneId zoneId = ZoneId.of("Europe/London");
@@ -46,7 +46,7 @@ public class ChargingWindowFinder {
                 candidates.add(current);
             }
         }
-        candidates.sort(Comparator.comparing(OneInterval::timeinterval));
+        Collections.sort(candidates);
 
         Instant beststart = null;
         Instant bestend = null;

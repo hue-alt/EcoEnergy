@@ -1,7 +1,5 @@
 package com.ecoenergy.ecoenergyapi.domain.energy;
 
-import org.springframework.expression.spel.ast.NullLiteral;
-
 import java.util.Optional;
 
 public enum FuelType {
