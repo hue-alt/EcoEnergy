@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { apiFetch } from './api/client';
 import { EnergyMixSection } from './components/EnergyMixSection';
+import { OptimalWindowSection, type BookingDraft } from './components/OptimalWindowSection';
 import type { HealthResponse } from './types/api';
+import { formatGridDateTime } from './utils/dateTime';
 
 export function App() {
+  const [suggestedDraft, setSuggestedDraft] = useState<BookingDraft | null>(null);
   const healthQuery = useQuery({
     queryKey: ['health'],
     queryFn: () => apiFetch<HealthResponse>('/api/health'),
@@ -24,14 +28,18 @@ export function App() {
       <main>
         <EnergyMixSection />
 
-        <section>
-          <h2>2. Optimal Charging Window (1-6h)</h2>
-          <p>Lab 8 module placeholder.</p>
-        </section>
+        <OptimalWindowSection onUseWindow={setSuggestedDraft} />
 
         <section>
           <h2>3. Charger Bookings &amp; Calendar</h2>
-          <p>Lab 9 module placeholder.</p>
+          {suggestedDraft ? (
+            <p role="status">
+              Selected draft for Lab 9 booking form: {formatGridDateTime(suggestedDraft.startTime)}{' '}
+              ({suggestedDraft.durationHours}h)
+            </p>
+          ) : (
+            <p>Lab 9 module placeholder.</p>
+          )}
         </section>
       </main>
     </div>
