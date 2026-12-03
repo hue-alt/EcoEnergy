@@ -1,18 +1,36 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiFetch } from './api/client';
+import type { BookingTarget } from './components/BookingForm';
+import { BookingsSection } from './components/BookingsSection';
 import { EnergyMixSection } from './components/EnergyMixSection';
 import { OptimalWindowSection, type BookingDraft } from './components/OptimalWindowSection';
 import type { HealthResponse } from './types/api';
-import { formatGridDateTime } from './utils/dateTime';
+import { getTodayGridDate, isoToGridDateAndTime } from './utils/dateTime';
 
 export function App() {
-  const [suggestedDraft, setSuggestedDraft] = useState<BookingDraft | null>(null);
+  const [calendarDate, setCalendarDate] = useState<string>(getTodayGridDate);
+  const [bookingTarget, setBookingTarget] = useState<BookingTarget>(() => ({
+    date: getTodayGridDate(),
+    time: '12:00',
+    durationHours: 2,
+  }));
+
   const healthQuery = useQuery({
     queryKey: ['health'],
     queryFn: () => apiFetch<HealthResponse>('/api/health'),
     retry: 0,
   });
+
+  function handleUseOptimalWindow(draft: BookingDraft) {
+    const { date, time } = isoToGridDateAndTime(draft.startTime);
+    setBookingTarget({
+      date,
+      time,
+      durationHours: draft.durationHours,
+    });
+    setCalendarDate(date);
+  }
 
   return (
     <div>
@@ -28,19 +46,14 @@ export function App() {
       <main>
         <EnergyMixSection />
 
-        <OptimalWindowSection onUseWindow={setSuggestedDraft} />
+        <OptimalWindowSection onUseWindow={handleUseOptimalWindow} />
 
-        <section>
-          <h2>3. Charger Bookings &amp; Calendar</h2>
-          {suggestedDraft ? (
-            <p role="status">
-              Selected draft for Lab 9 booking form: {formatGridDateTime(suggestedDraft.startTime)}{' '}
-              ({suggestedDraft.durationHours}h)
-            </p>
-          ) : (
-            <p>Lab 9 module placeholder.</p>
-          )}
-        </section>
+        <BookingsSection
+          bookingTarget={bookingTarget}
+          onChangeBookingTarget={setBookingTarget}
+          calendarDate={calendarDate}
+          onChangeCalendarDate={setCalendarDate}
+        />
       </main>
     </div>
   );
