@@ -16,15 +16,15 @@ export interface FuelMeta {
 }
 
 export const FUEL_META: Record<FuelType, FuelMeta> = {
-  WIND: { label: 'Wind', color: '#10b981', isClean: true },
-  SOLAR: { label: 'Solar', color: '#f59e0b', isClean: true },
-  NUCLEAR: { label: 'Nuclear', color: '#06b6d4', isClean: true },
-  HYDRO: { label: 'Hydro', color: '#3b82f6', isClean: true },
-  BIOMASS: { label: 'Biomass', color: '#84cc16', isClean: true },
-  GAS: { label: 'Gas', color: '#64748b', isClean: false },
-  COAL: { label: 'Coal', color: '#334155', isClean: false },
-  IMPORTS: { label: 'Imports', color: '#94a3b8', isClean: false },
-  OTHER: { label: 'Other', color: '#cbd5e1', isClean: false },
+  WIND: { label: 'Wind', color: 'mediumseagreen', isClean: true },
+  SOLAR: { label: 'Solar', color: 'gold', isClean: true },
+  NUCLEAR: { label: 'Nuclear', color: 'royalblue', isClean: true },
+  HYDRO: { label: 'Hydro', color: 'deepskyblue', isClean: true },
+  BIOMASS: { label: 'Biomass', color: 'olive', isClean: true },
+  GAS: { label: 'Gas', color: 'darkorange', isClean: false },
+  COAL: { label: 'Coal', color: 'crimson', isClean: false },
+  IMPORTS: { label: 'Imports', color: 'mediumpurple', isClean: false },
+  OTHER: { label: 'Other', color: 'saddlebrown', isClean: false },
 };
 
 export interface HealthResponse {

@@ -1,123 +1,159 @@
+import { useState } from 'react';
 import { useI18n } from '../i18n/useI18n';
 import type { BookingData, ChargerData } from '../types/api';
-import { buildDayGridRows } from '../utils/calendar';
-import { formatGridTime, getTodayGridDate, shiftCalendarDate } from '../utils/dateTime';
+import {
+  buildMonthCalendarCells,
+  computeDayBookingBlock,
+  getGridDayBoundsMs,
+} from '../utils/calendar';
+import { formatGridTime } from '../utils/dateTime';
 
 interface BookingsCalendarProps {
   selectedDate: string;
-  onChangeDate: (nextDate: string) => void;
+  onSelectDate: (nextDate: string) => void;
   chargers: ChargerData[];
   bookings: BookingData[];
-  onPickFreeSlot: (chargerId: number, date: string, time: string) => void;
+  selectedChargerId: number | null;
+  onSelectCharger: (chargerId: number) => void;
+}
+
+function parseYearMonth(dateStr: string): { year: number; monthIndex: number } {
+  const [y, m] = dateStr.split('-').map(Number);
+  return {
+    year: Number.isFinite(y) ? y : 2026,
+    monthIndex: Number.isFinite(m) ? m - 1 : 0,
+  };
 }
 
 export function BookingsCalendar({
   selectedDate,
-  onChangeDate,
+  onSelectDate,
   chargers,
   bookings,
-  onPickFreeSlot,
+  selectedChargerId,
+  onSelectCharger,
 }: BookingsCalendarProps) {
-  const { t } = useI18n();
-  const today = getTodayGridDate();
-  const tomorrow = shiftCalendarDate(today, 1);
-  const dayAfter = shiftCalendarDate(today, 2);
-  const rows = buildDayGridRows(selectedDate, chargers, bookings);
+  const { lang, t } = useI18n();
+  const initial = parseYearMonth(selectedDate);
+  const [viewMonth, setViewMonth] = useState<{ year: number; monthIndex: number }>(initial);
+
+  function shiftMonth(delta: number) {
+    const d = new Date(Date.UTC(viewMonth.year, viewMonth.monthIndex + delta, 1));
+    setViewMonth({ year: d.getUTCFullYear(), monthIndex: d.getUTCMonth() });
+  }
+
+  const monthTitle = new Intl.DateTimeFormat(lang === 'pl' ? 'pl-PL' : 'en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(viewMonth.year, viewMonth.monthIndex, 1)));
+
+  const { leadingEmpty, days } = buildMonthCalendarCells(
+    viewMonth.year,
+    viewMonth.monthIndex,
+    bookings,
+    selectedChargerId,
+  );
+
+  const { dayStartMs, dayEndMs } = getGridDayBoundsMs(selectedDate);
+  const dayBlocks = bookings
+    .filter((b) => selectedChargerId === null || b.chargerId === selectedChargerId)
+    .map((b) => computeDayBookingBlock(b, dayStartMs, dayEndMs))
+    .filter((block) => block !== null);
 
   return (
-    <div>
-      <h3>
-        {t.bookings.calendarTitle} ({selectedDate}, Europe/London)
-      </h3>
-
+    <div className="cal-layout">
       <div>
-        <button
-          type="button"
-          onClick={() => onChangeDate(shiftCalendarDate(selectedDate, -1))}
-        >
-          {t.bookings.prevDay}
-        </button>
-        <button type="button" onClick={() => onChangeDate(today)}>
-          {t.bookings.today}
-        </button>
-        <button type="button" onClick={() => onChangeDate(tomorrow)}>
-          {t.bookings.tomorrow}
-        </button>
-        <button type="button" onClick={() => onChangeDate(dayAfter)}>
-          {t.bookings.dayAfter}
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeDate(shiftCalendarDate(selectedDate, 1))}
-        >
-          {t.bookings.nextDay}
-        </button>
+        <div className="cal-header">
+          <button type="button" className="filter-button" onClick={() => shiftMonth(-1)}>
+            &lt;
+          </button>
+          <h3>{monthTitle}</h3>
+          <button type="button" className="filter-button" onClick={() => shiftMonth(1)}>
+            &gt;
+          </button>
+        </div>
 
-        <label htmlFor="calendar-date-picker"> {t.bookings.jumpToDate} </label>
-        <input
-          id="calendar-date-picker"
-          type="date"
-          value={selectedDate}
-          onChange={(e) => {
-            if (e.target.value) {
-              onChangeDate(e.target.value);
-            }
-          }}
-        />
+        <div className="cal-month-grid">
+          {t.bookings.weekdays.map((dayName) => (
+            <div key={dayName} className="cal-weekday">
+              {dayName}
+            </div>
+          ))}
+
+          {Array.from({ length: leadingEmpty }, (_, idx) => (
+            <div key={`empty-${idx}`} />
+          ))}
+
+          {days.map((day) => {
+            const isSelected = day.dateStr === selectedDate;
+            const hasBookings = day.bookingsCount > 0;
+            return (
+              <button
+                key={day.dateStr}
+                type="button"
+                className={hasBookings ? 'cal-day cal-day-has-bookings' : 'cal-day'}
+                aria-pressed={isSelected}
+                onClick={() => onSelectDate(day.dateStr)}
+              >
+                {day.dayNumber}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="cal-day-details">
+          <p>
+            <strong>
+              {t.bookings.dayBookingsTitle} {selectedDate}
+            </strong>
+          </p>
+          {dayBlocks.length === 0 ? (
+            <p>{t.bookings.freeAllDay}</p>
+          ) : (
+            <ul className="seat-list">
+              {dayBlocks.map((block) => (
+                <li key={block.booking.id} className="cal-booked">
+                  <span>
+                    {formatGridTime(block.clampedStartIso)}–{formatGridTime(block.clampedEndIso)} ·{' '}
+                    {block.booking.chargerCode}
+                  </span>
+                  <span>
+                    {block.booking.driverName} ({block.booking.durationHours}h)
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
-      {chargers.length === 0 ? (
-        <p>{t.bookings.noChargersCalendar}</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>{t.bookings.timeColumn}</th>
-              {chargers.map((charger) => (
-                <th key={charger.id}>
-                  {charger.code} ({charger.powerKw} kW)
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.slotLabel}>
-                <td>{row.slotLabel}</td>
-                {row.cells.map((cell, columnIndex) => {
-                  const charger = chargers[columnIndex];
-                  if (cell.kind === 'covered') {
-                    return null;
-                  }
-                  if (cell.kind === 'booking') {
-                    const { booking, spanSlots, clampedStartIso, clampedEndIso } = cell.block;
-                    const cleanText =
-                      booking.estimatedCleanPerc !== null
-                        ? `${booking.estimatedCleanPerc.toFixed(1)}% ${t.bookings.cleanSuffix}`
-                        : t.bookings.naLabel;
-                    return (
-                      <td key={charger.id} rowSpan={spanSlots}>
-                        <strong>{booking.driverName}</strong> ({formatGridTime(clampedStartIso)}–
-                        {formatGridTime(clampedEndIso)}, {booking.durationHours}h, {cleanText})
-                      </td>
-                    );
-                  }
-                  return (
-                    <td key={charger.id}>
-                      <button
-                        type="button"
-                        onClick={() => onPickFreeSlot(charger.id, selectedDate, row.slotLabel)}
-                      >
-                        {t.bookings.freeSlot} ({row.slotLabel})
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
+      <div>
+        <h3>{t.bookings.chargersTitle}</h3>
+        {chargers.length === 0 ? (
+          <p>{t.bookings.noChargers}</p>
+        ) : (
+          <div className="charger-stack" role="group" aria-label={t.bookings.chargersGroupLabel}>
+            {chargers.map((charger) => (
+              <button
+                key={charger.id}
+                type="button"
+                className="charger-item"
+                aria-pressed={charger.id === selectedChargerId}
+                onClick={() => onSelectCharger(charger.id)}
+              >
+                <div>
+                  <strong>{charger.code}</strong>
+                </div>
+                <div>{charger.name}</div>
+                <div className="charger-meta">
+                  {charger.powerKw} kW · {charger.connectorType}
+                </div>
+              </button>
             ))}
-          </tbody>
-        </table>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

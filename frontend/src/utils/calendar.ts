@@ -105,3 +105,47 @@ export function buildDayGridRows(
     };
   });
 }
+
+export interface MonthDayCell {
+  dateStr: string;
+  dayNumber: number;
+  bookingsCount: number;
+}
+
+export function buildMonthCalendarCells(
+  year: number,
+  monthIndex: number,
+  bookings: BookingData[],
+  chargerIdFilter?: number | null,
+): { leadingEmpty: number; days: MonthDayCell[] } {
+  const firstDayUtc = new Date(Date.UTC(year, monthIndex, 1));
+  const leadingEmpty = (firstDayUtc.getUTCDay() + 6) % 7;
+  const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+
+  const relevantBookings =
+    chargerIdFilter !== undefined && chargerIdFilter !== null
+      ? bookings.filter((b) => b.chargerId === chargerIdFilter)
+      : bookings;
+
+  const days: MonthDayCell[] = [];
+  for (let day = 1; day <= daysInMonth; day++) {
+    const monthStr = String(monthIndex + 1).padStart(2, '0');
+    const dayStr = String(day).padStart(2, '0');
+    const dateStr = `${year}-${monthStr}-${dayStr}`;
+    const { dayStartMs, dayEndMs } = getGridDayBoundsMs(dateStr);
+
+    let count = 0;
+    for (const booking of relevantBookings) {
+      if (computeDayBookingBlock(booking, dayStartMs, dayEndMs) !== null) {
+        count++;
+      }
+    }
+    days.push({
+      dateStr,
+      dayNumber: day,
+      bookingsCount: count,
+    });
+  }
+
+  return { leadingEmpty, days };
+}

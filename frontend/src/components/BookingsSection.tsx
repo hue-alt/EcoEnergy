@@ -4,7 +4,6 @@ import { useI18n } from '../i18n/useI18n';
 import { BookingForm, type BookingTarget } from './BookingForm';
 import { BookingList } from './BookingList';
 import { BookingsCalendar } from './BookingsCalendar';
-import { ChargerSelector } from './ChargerSelector';
 
 interface BookingsSectionProps {
   bookingTarget: BookingTarget;
@@ -26,17 +25,16 @@ export function BookingsSection({
 
   const effectiveChargerId = selectedChargerId ?? chargersQuery.data?.[0]?.id ?? null;
 
-  function handlePickFreeSlot(chargerId: number, date: string, time: string) {
-    setSelectedChargerId(chargerId);
+  function handleSelectCalendarDate(nextDate: string) {
+    onChangeCalendarDate(nextDate);
     onChangeBookingTarget({
-      date,
-      time,
-      durationHours: bookingTarget.durationHours,
+      ...bookingTarget,
+      date: nextDate,
     });
   }
 
   return (
-    <section>
+    <section className="events">
       <h2>{t.bookings.heading}</h2>
 
       {(chargersQuery.isPending || bookingsQuery.isPending) && (
@@ -44,48 +42,46 @@ export function BookingsSection({
       )}
 
       {chargersQuery.isError && (
-        <p role="alert">
+        <p role="alert" className="alert">
           {t.bookings.chargersErrorPrefix}{' '}
           {translateApiError(chargersQuery.error, t.errors.genericBooking)}
         </p>
       )}
 
       {bookingsQuery.isError && (
-        <p role="alert">
+        <p role="alert" className="alert">
           {t.bookings.bookingsErrorPrefix}{' '}
           {translateApiError(bookingsQuery.error, t.errors.genericBooking)}
         </p>
       )}
 
       {chargersQuery.data && bookingsQuery.data && (
-        <div>
-          <ChargerSelector
-            chargers={chargersQuery.data}
-            selectedChargerId={effectiveChargerId}
-            onSelectCharger={setSelectedChargerId}
-          />
+        <div className="booking">
+          <div className="hall">
+            <BookingsCalendar
+              selectedDate={calendarDate}
+              onSelectDate={handleSelectCalendarDate}
+              chargers={chargersQuery.data}
+              bookings={bookingsQuery.data}
+              selectedChargerId={effectiveChargerId}
+              onSelectCharger={setSelectedChargerId}
+            />
+          </div>
 
-          <BookingForm
-            chargers={chargersQuery.data}
-            selectedChargerId={effectiveChargerId}
-            onSelectCharger={setSelectedChargerId}
-            target={bookingTarget}
-            onChangeTarget={onChangeBookingTarget}
-          />
+          <div className="summary">
+            <BookingForm
+              chargers={chargersQuery.data}
+              selectedChargerId={effectiveChargerId}
+              target={bookingTarget}
+              onChangeTarget={onChangeBookingTarget}
+            />
 
-          <BookingsCalendar
-            selectedDate={calendarDate}
-            onChangeDate={onChangeCalendarDate}
-            chargers={chargersQuery.data}
-            bookings={bookingsQuery.data}
-            onPickFreeSlot={handlePickFreeSlot}
-          />
-
-          <BookingList
-            bookings={bookingsQuery.data}
-            chargers={chargersQuery.data}
-            selectedChargerId={effectiveChargerId}
-          />
+            <BookingList
+              bookings={bookingsQuery.data}
+              chargers={chargersQuery.data}
+              selectedChargerId={effectiveChargerId}
+            />
+          </div>
         </div>
       )}
     </section>

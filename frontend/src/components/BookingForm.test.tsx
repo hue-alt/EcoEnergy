@@ -51,7 +51,6 @@ describe('BookingForm', () => {
       <BookingForm
         chargers={CHARGERS}
         selectedChargerId={1}
-        onSelectCharger={vi.fn()}
         target={INITIAL_TARGET}
         onChangeTarget={vi.fn()}
       />,
@@ -94,7 +93,6 @@ describe('BookingForm', () => {
       <BookingForm
         chargers={CHARGERS}
         selectedChargerId={1}
-        onSelectCharger={vi.fn()}
         target={INITIAL_TARGET}
         onChangeTarget={vi.fn()}
       />,

@@ -73,10 +73,6 @@ function getZonedParts(utcMs: number): {
   };
 }
 
-export function formatGridDate(isoTimestamp: string): string {
-  return dateFormatter.format(new Date(isoTimestamp));
-}
-
 export function formatGridDateTime(isoTimestamp: string, lang: 'pl' | 'en' = 'en'): string {
   const formatter = lang === 'pl' ? dateTimeFormatterPl : dateTimeFormatterEn;
   return `${formatter.format(new Date(isoTimestamp))} (UK)`;
@@ -125,8 +121,4 @@ export function isoToGridDateAndTime(isoTimestamp: string): { date: string; time
   const date = `${String(parts.year).padStart(4, '0')}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
   const time = `${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`;
   return { date, time };
-}
-
-export function crossesGridMidnight(startIso: string, endIso: string): boolean {
-  return formatGridDate(startIso) !== formatGridDate(endIso);
 }

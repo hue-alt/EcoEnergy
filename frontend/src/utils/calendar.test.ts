@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { BookingData, ChargerData } from '../types/api';
-import { buildDayGridRows, computeDayBookingBlock, getGridDayBoundsMs } from './calendar';
+import {
+  buildDayGridRows,
+  buildMonthCalendarCells,
+  computeDayBookingBlock,
+  getGridDayBoundsMs,
+} from './calendar';
 
 const CHARGERS: ChargerData[] = [
   {
@@ -110,5 +115,27 @@ describe('calendar slot calculations', () => {
 
     expect(slot1400.cells[0]).toEqual({ kind: 'free' });
     expect(slot1400.cells[1]).toEqual({ kind: 'free' });
+  });
+
+  it('builds month calendar cells with leading offset and counts bookings per day', () => {
+    const booking: BookingData = {
+      id: 99,
+      chargerId: 1,
+      chargerCode: 'LON-SOHO-01',
+      chargerName: 'London Soho Ultra',
+      driverName: 'Ewa',
+      startTime: '2026-12-03T12:00:00Z',
+      endTime: '2026-12-03T14:00:00Z',
+      durationHours: 2,
+      status: 'ACTIVE',
+      estimatedCleanPerc: 65,
+      createdAt: '2026-12-03T10:00:00Z',
+    };
+
+    const { leadingEmpty, days } = buildMonthCalendarCells(2026, 11, [booking], 1);
+    expect(leadingEmpty).toBe(1);
+    expect(days).toHaveLength(31);
+    expect(days[2]).toEqual({ dateStr: '2026-12-03', dayNumber: 3, bookingsCount: 1 });
+    expect(days[3]).toEqual({ dateStr: '2026-12-04', dayNumber: 4, bookingsCount: 0 });
   });
 });

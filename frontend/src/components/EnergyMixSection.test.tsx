@@ -86,7 +86,6 @@ describe('EnergyMixSection', () => {
     });
     expect(cleanestHeading).toBeInTheDocument();
     expect(screen.getByText(/Tryb awaryjny \(cache\):/)).toBeInTheDocument();
-    expect(screen.getByText(/Prognoza częściowa \(FAQ\):/)).toBeInTheDocument();
     expect(screen.getByText(/20\/48/)).toBeInTheDocument();
   });
 

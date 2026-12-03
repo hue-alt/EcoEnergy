@@ -4,7 +4,6 @@ import { useI18n } from '../i18n/useI18n';
 import type { BookingData, ChargerData } from '../types/api';
 import {
   formatGridDateTime,
-  getTodayGridDate,
   gridDateTimeToIso,
   HALF_HOUR_SLOTS,
 } from '../utils/dateTime';
@@ -20,7 +19,6 @@ export interface BookingTarget {
 interface BookingFormProps {
   chargers: ChargerData[];
   selectedChargerId: number | null;
-  onSelectCharger: (chargerId: number) => void;
   target: BookingTarget;
   onChangeTarget: (nextTarget: BookingTarget) => void;
 }
@@ -28,7 +26,6 @@ interface BookingFormProps {
 export function BookingForm({
   chargers,
   selectedChargerId,
-  onSelectCharger,
   target,
   onChangeTarget,
 }: BookingFormProps) {
@@ -38,6 +35,8 @@ export function BookingForm({
   const [localError, setLocalError] = useState<string | null>(null);
   const [errorSignature, setErrorSignature] = useState<string | null>(null);
   const [lastCreated, setLastCreated] = useState<BookingData | null>(null);
+
+  const selectedCharger = chargers.find((charger) => charger.id === selectedChargerId) ?? null;
 
   const currentSignature = `${selectedChargerId ?? 'none'}|${target.date}|${target.time}|${target.durationHours}|${driverName}`;
 
@@ -92,53 +91,39 @@ export function BookingForm({
         : null));
 
   return (
-    <div>
-      <h3>{t.bookings.formTitle}</h3>
+    <form className="form" onSubmit={handleSubmit}>
+      <div className="section-bar">
+        <h3>{t.bookings.formTitle}</h3>
+        <span className="summary-date">
+          {t.bookings.dateLabel} <strong>{target.date}</strong>
+        </span>
+      </div>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="booking-charger">{t.bookings.chargerLabel} </label>
-          <select
-            id="booking-charger"
-            value={selectedChargerId ?? ''}
-            onChange={(e) => onSelectCharger(Number(e.target.value))}
-            disabled={chargers.length === 0}
-          >
-            {chargers.map((charger) => (
-              <option key={charger.id} value={charger.id}>
-                {charger.code} — {charger.name} ({charger.powerKw} kW)
-              </option>
-            ))}
-          </select>
-        </div>
+      <p className="summary-date">
+        {t.bookings.chargerLabel}{' '}
+        <strong>
+          {selectedCharger ? `${selectedCharger.code} — ${selectedCharger.name}` : t.bookings.noChargers}
+        </strong>
+      </p>
 
-        <div>
-          <label htmlFor="booking-driver">{t.bookings.driverLabel} </label>
-          <input
-            id="booking-driver"
-            type="text"
-            maxLength={100}
-            value={driverName}
-            onChange={(e) => setDriverName(e.target.value)}
-            placeholder={t.bookings.driverPlaceholder}
-          />
-        </div>
+      <div className="field">
+        <label htmlFor="booking-driver">{t.bookings.driverLabel}</label>
+        <input
+          id="booking-driver"
+          className="input"
+          type="text"
+          maxLength={100}
+          value={driverName}
+          onChange={(e) => setDriverName(e.target.value)}
+        />
+      </div>
 
-        <div>
-          <label htmlFor="booking-date">{t.bookings.dateLabel} </label>
-          <input
-            id="booking-date"
-            type="date"
-            min={getTodayGridDate()}
-            value={target.date}
-            onChange={(e) => onChangeTarget({ ...target, date: e.target.value })}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="booking-time">{t.bookings.timeLabel} </label>
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="booking-time">{t.bookings.timeLabel}</label>
           <select
             id="booking-time"
+            className="input"
             value={target.time}
             onChange={(e) => onChangeTarget({ ...target, time: e.target.value })}
           >
@@ -150,10 +135,11 @@ export function BookingForm({
           </select>
         </div>
 
-        <div>
-          <label htmlFor="booking-duration">{t.bookings.durationLabel} </label>
+        <div className="field">
+          <label htmlFor="booking-duration">{t.bookings.durationLabel}</label>
           <select
             id="booking-duration"
+            className="input"
             value={target.durationHours}
             onChange={(e) =>
               onChangeTarget({ ...target, durationHours: Number(e.target.value) })
@@ -166,21 +152,20 @@ export function BookingForm({
             ))}
           </select>
         </div>
+      </div>
 
-        {errorMessage && <p role="alert">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="alert">{errorMessage}</p>}
 
-        {lastCreated && (
-          <p role="status">
-            {t.bookings.createdPrefix} #{lastCreated.id} {t.bookings.createdFor}{' '}
-            {lastCreated.chargerCode}: {formatGridDateTime(lastCreated.startTime, lang)}{' '}
-            {t.bookings.createdTo} {formatGridDateTime(lastCreated.endTime, lang)}
-          </p>
-        )}
+      {lastCreated && (
+        <p role="status" className="notice">
+          {t.bookings.createdPrefix} #{lastCreated.id}: {formatGridDateTime(lastCreated.startTime, lang)}{' '}
+          {t.bookings.createdTo} {formatGridDateTime(lastCreated.endTime, lang)}
+        </p>
+      )}
 
-        <button type="submit" disabled={createBooking.isPending || selectedChargerId === null}>
-          {createBooking.isPending ? t.bookings.savingBooking : t.bookings.saveBooking}
-        </button>
-      </form>
-    </div>
+      <button type="submit" className="button" disabled={createBooking.isPending || selectedChargerId === null}>
+        {createBooking.isPending ? t.bookings.savingBooking : t.bookings.saveBooking}
+      </button>
+    </form>
   );
 }

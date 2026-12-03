@@ -50,13 +50,25 @@ describe('OptimalWindowSection', () => {
     await waitFor(() => {
       expect(screen.getByText('82.25%')).toBeInTheDocument();
     });
-    expect(screen.getByText(/4 godziny = 8 ciągłych slotów 30-min/)).toBeInTheDocument();
-    expect(screen.getByText(/Przejście przez północ \(\+1 dzień\)/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '4h' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/04\.12\.2026/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Użyj tego terminu w rezerwacji' }));
     expect(onUseWindow).toHaveBeenCalledWith({
       startTime: '2026-12-03T22:00:00Z',
       durationHours: 4,
     });
+  });
+
+  it('hides duration selector buttons when request fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new TypeError('NetworkError when attempting to fetch resource.')),
+    );
+
+    renderWithProviders(<OptimalWindowSection onUseWindow={vi.fn()} />, 'pl');
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('group', { name: 'Czas ładowania w godzinach' })).not.toBeInTheDocument();
   });
 });

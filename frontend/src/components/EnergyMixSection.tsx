@@ -1,19 +1,8 @@
 import { ApiError } from '../api/client';
 import { useEnergyMix } from '../hooks/useEnergy';
 import { useI18n } from '../i18n/useI18n';
-import { FUEL_META, type DailyEnergyReport, type FuelType } from '../types/api';
-
-const FUEL_ORDER: FuelType[] = [
-  'WIND',
-  'SOLAR',
-  'NUCLEAR',
-  'HYDRO',
-  'BIOMASS',
-  'GAS',
-  'COAL',
-  'IMPORTS',
-  'OTHER',
-];
+import type { DailyEnergyReport } from '../types/api';
+import { DayEnergyDonut, EnergySourcesLegend } from './EnergySourcesChart';
 
 interface DayReportViewProps {
   day: DailyEnergyReport;
@@ -34,42 +23,24 @@ function DayReportView({ day, index, isCleanest }: DayReportViewProps) {
   }
 
   return (
-    <article>
-      <h3>
-        {dayTitle} ({day.currentdate}) {isCleanest && `[${t.energyMix.cleanestBadge}]`}
-      </h3>
-      <p>
-        {t.energyMix.cleanEnergy}: <strong>{day.cleanenergypercentage.toFixed(2)}%</strong> ·{' '}
-        {t.energyMix.slots}: {day.slotscount}/48 (
-        {day.complete ? t.energyMix.complete : t.energyMix.partial})
-      </p>
+    <article className="card day-card">
+      <div className="day-card-info">
+        <div className="card-top">
+          <h3>
+            {dayTitle} · {day.currentdate}
+            {isCleanest && <span className="badge">{t.energyMix.cleanestBadge}</span>}
+          </h3>
+        </div>
 
-      {day.slotscount === 0 ? (
-        <p>{t.energyMix.noSlotsForDay}</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>{t.energyMix.tableFuel}</th>
-              <th>{t.energyMix.tableType}</th>
-              <th>{t.energyMix.tableShare}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {FUEL_ORDER.map((fuel) => {
-              const meta = FUEL_META[fuel];
-              const share = day.averageshares[fuel] ?? 0;
-              return (
-                <tr key={fuel}>
-                  <td>{t.fuels.names[fuel]}</td>
-                  <td>{meta.isClean ? t.fuels.clean : t.fuels.nonClean}</td>
-                  <td>{share.toFixed(2)}%</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+        <p className={isCleanest ? 'price price-cleanest' : 'price'}>
+          {day.cleanenergypercentage.toFixed(2)}%
+        </p>
+        <p className="slots-label">
+          {day.slotscount}/48 {t.energyMix.slotsSuffix}
+        </p>
+      </div>
+
+      <DayEnergyDonut day={day} />
     </article>
   );
 }
@@ -86,16 +57,15 @@ export function EnergyMixSection() {
   }
 
   return (
-    <section>
-      <h2>{t.energyMix.heading}</h2>
-
+    <section className="events" aria-label={t.energyMix.heading}>
       {energyMixQuery.isPending && <p role="status">{t.energyMix.loading}</p>}
 
       {energyMixQuery.isError && (
-        <div role="alert">
+        <div role="alert" className="alert">
           <p>{formatError(energyMixQuery.error)}</p>
           <button
             type="button"
+            className="button-outline"
             onClick={() => energyMixQuery.refetch()}
             disabled={energyMixQuery.isFetching}
           >
@@ -105,36 +75,35 @@ export function EnergyMixSection() {
       )}
 
       {energyMixQuery.isSuccess && (
-        <div>
+        <>
           {energyMixQuery.data.data && (
-            <p role="status">
+            <p role="status" className="notice notice-warn">
               <strong>{t.energyMix.staleCacheWarningTitle}</strong>{' '}
               {t.energyMix.staleCacheWarningBody}
-            </p>
-          )}
-
-          {energyMixQuery.data.partialdata && (
-            <p role="note">
-              <strong>{t.energyMix.partialForecastTitle}</strong> {t.energyMix.partialForecastBody}
             </p>
           )}
 
           {energyMixQuery.data.days.length === 0 ? (
             <p>{t.energyMix.noDailyData}</p>
           ) : (
-            energyMixQuery.data.days.map((day, index) => (
-              <DayReportView
-                key={day.currentdate}
-                day={day}
-                index={index}
-                isCleanest={
-                  energyMixQuery.data.cleanestday !== null &&
-                  day.currentdate === energyMixQuery.data.cleanestday
-                }
-              />
-            ))
+            <>
+              <div className="events-list">
+                {energyMixQuery.data.days.map((day, index) => (
+                  <DayReportView
+                    key={day.currentdate}
+                    day={day}
+                    index={index}
+                    isCleanest={
+                      energyMixQuery.data.cleanestday !== null &&
+                      day.currentdate === energyMixQuery.data.cleanestday
+                    }
+                  />
+                ))}
+              </div>
+              <EnergySourcesLegend />
+            </>
           )}
-        </div>
+        </>
       )}
     </section>
   );

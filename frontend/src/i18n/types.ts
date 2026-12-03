@@ -24,6 +24,7 @@ export interface Dictionary {
     cleanestBadge: string;
     cleanEnergy: string;
     slots: string;
+    slotsSuffix: string;
     complete: string;
     partial: string;
     noSlotsForDay: string;
@@ -51,7 +52,6 @@ export interface Dictionary {
     avgCleanShare: string;
     start: string;
     end: string;
-    crossesMidnight: string;
     partialWindowNote: string;
     useInBooking: string;
     retry: string;
@@ -69,7 +69,6 @@ export interface Dictionary {
     formTitle: string;
     chargerLabel: string;
     driverLabel: string;
-    driverPlaceholder: string;
     dateLabel: string;
     timeLabel: string;
     durationLabel: string;
@@ -88,6 +87,9 @@ export interface Dictionary {
     noChargersCalendar: string;
     timeColumn: string;
     freeSlot: string;
+    freeAllDay: string;
+    dayBookingsTitle: string;
+    weekdays: readonly string[];
     cleanSuffix: string;
     naLabel: string;
     listTitle: string;

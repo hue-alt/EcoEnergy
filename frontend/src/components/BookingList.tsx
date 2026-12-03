@@ -43,85 +43,80 @@ export function BookingList({ bookings, chargers, selectedChargerId }: BookingLi
   }
 
   return (
-    <div>
-      <h3>
-        {t.bookings.listTitle} ({visibleBookings.length})
-      </h3>
+    <div className="booking-list">
+      <div className="section-bar">
+        <h3>
+          {t.bookings.listTitle} ({visibleBookings.length})
+        </h3>
 
-      <div>
-        <button
-          type="button"
-          aria-pressed={filterMode === 'all'}
-          onClick={() => setFilterMode('all')}
-        >
-          {t.bookings.filterAll}
-        </button>
-        <button
-          type="button"
-          aria-pressed={filterMode === 'selected'}
-          disabled={selectedChargerId === null}
-          onClick={() => setFilterMode('selected')}
-        >
-          {t.bookings.filterSelected}
-        </button>
-        <button type="button" disabled={visibleBookings.length === 0} onClick={handleExportCsv}>
-          {t.bookings.exportCsv}
-        </button>
+        <div className="filters">
+          <button
+            type="button"
+            className="filter-button"
+            aria-pressed={filterMode === 'all'}
+            onClick={() => setFilterMode('all')}
+          >
+            {t.bookings.filterAll}
+          </button>
+          <button
+            type="button"
+            className="filter-button"
+            aria-pressed={filterMode === 'selected'}
+            disabled={selectedChargerId === null}
+            onClick={() => setFilterMode('selected')}
+          >
+            {t.bookings.filterSelected}
+          </button>
+          <button
+            type="button"
+            className="button-outline"
+            disabled={visibleBookings.length === 0}
+            onClick={handleExportCsv}
+          >
+            {t.bookings.exportCsv}
+          </button>
+        </div>
       </div>
 
       {cancelBooking.isError && (
-        <p role="alert">{translateApiError(cancelBooking.error, t.errors.genericBooking)}</p>
+        <p role="alert" className="alert">
+          {translateApiError(cancelBooking.error, t.errors.genericBooking)}
+        </p>
       )}
 
       {visibleBookings.length === 0 ? (
         <p>{t.bookings.noBookings}</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>{t.bookings.colCharger}</th>
-              <th>{t.bookings.colDriver}</th>
-              <th>{t.bookings.colStart}</th>
-              <th>{t.bookings.colEnd}</th>
-              <th>{t.bookings.colDuration}</th>
-              <th>{t.bookings.colClean}</th>
-              <th>{t.bookings.colAction}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleBookings.map((booking) => {
-              const isRowCancelling = cancelBooking.isPending && cancellingId === booking.id;
-              return (
-                <tr key={booking.id}>
-                  <td>
-                    {booking.chargerCode} ({booking.chargerName})
-                  </td>
-                  <td>{booking.driverName}</td>
-                  <td>{formatGridDateTime(booking.startTime, lang)}</td>
-                  <td>{formatGridDateTime(booking.endTime, lang)}</td>
-                  <td>{booking.durationHours}h</td>
-                  <td>
-                    {booking.estimatedCleanPerc !== null
-                      ? `${booking.estimatedCleanPerc.toFixed(1)}%`
-                      : t.bookings.naLabel}
-                  </td>
-                  <td>
-                    <button type="button" onClick={() => handleExportIcs(booking)}>
-                      {t.bookings.addToCalendarIcs}
-                    </button>{' '}
-                    <button
-                      type="button"
-                      disabled={isRowCancelling}
-                      onClick={() => handleCancel(booking.id)}
-                    >
-                      {isRowCancelling ? t.bookings.cancelling : t.bookings.cancelBooking}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ul className="seat-list">
+          {visibleBookings.map((booking) => {
+            const isRowCancelling = cancelBooking.isPending && cancellingId === booking.id;
+            return (
+              <li key={booking.id}>
+                <span>
+                  <strong>{booking.chargerCode}</strong> · {booking.driverName} ·{' '}
+                  {formatGridDateTime(booking.startTime, lang)} ({booking.durationHours}h)
+                </span>
+                <span className="filters">
+                  <button
+                    type="button"
+                    className="filter-button"
+                    onClick={() => handleExportIcs(booking)}
+                  >
+                    .ics
+                  </button>
+                  <button
+                    type="button"
+                    className="button-danger"
+                    disabled={isRowCancelling}
+                    onClick={() => handleCancel(booking.id)}
+                  >
+                    {isRowCancelling ? t.bookings.cancelling : t.bookings.cancelBooking}
+                  </button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );
