@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { useCancelBooking } from '../hooks/useBookings';
-import type { BookingData } from '../types/api';
+import { useI18n } from '../i18n/useI18n';
+import type { BookingData, ChargerData } from '../types/api';
 import { formatGridDateTime } from '../utils/dateTime';
+import { downloadTextFile, generateBookingIcs, generateBookingsCsv } from '../utils/exporters';
 
 interface BookingListProps {
   bookings: BookingData[];
+  chargers: ChargerData[];
   selectedChargerId: number | null;
 }
 
-export function BookingList({ bookings, selectedChargerId }: BookingListProps) {
+export function BookingList({ bookings, chargers, selectedChargerId }: BookingListProps) {
+  const { lang, t, translateApiError } = useI18n();
   const cancelBooking = useCancelBooking();
   const [filterMode, setFilterMode] = useState<'all' | 'selected'>('all');
   const [cancellingId, setCancellingId] = useState<number | null>(null);
@@ -27,9 +31,22 @@ export function BookingList({ bookings, selectedChargerId }: BookingListProps) {
     });
   }
 
+  function handleExportCsv() {
+    const csv = generateBookingsCsv(visibleBookings);
+    downloadTextFile('ecoenergy-bookings.csv', csv, 'text/csv;charset=utf-8');
+  }
+
+  function handleExportIcs(booking: BookingData) {
+    const charger = chargers.find((item) => item.id === booking.chargerId);
+    const ics = generateBookingIcs(booking, charger);
+    downloadTextFile(`ecoenergy-booking-${booking.id}.ics`, ics, 'text/calendar;charset=utf-8');
+  }
+
   return (
     <div>
-      <h3>Active Bookings ({visibleBookings.length})</h3>
+      <h3>
+        {t.bookings.listTitle} ({visibleBookings.length})
+      </h3>
 
       <div>
         <button
@@ -37,7 +54,7 @@ export function BookingList({ bookings, selectedChargerId }: BookingListProps) {
           aria-pressed={filterMode === 'all'}
           onClick={() => setFilterMode('all')}
         >
-          All chargers
+          {t.bookings.filterAll}
         </button>
         <button
           type="button"
@@ -45,29 +62,30 @@ export function BookingList({ bookings, selectedChargerId }: BookingListProps) {
           disabled={selectedChargerId === null}
           onClick={() => setFilterMode('selected')}
         >
-          Selected charger only
+          {t.bookings.filterSelected}
+        </button>
+        <button type="button" disabled={visibleBookings.length === 0} onClick={handleExportCsv}>
+          {t.bookings.exportCsv}
         </button>
       </div>
 
       {cancelBooking.isError && (
-        <p role="alert">
-          {cancelBooking.error.code}: {cancelBooking.error.message}
-        </p>
+        <p role="alert">{translateApiError(cancelBooking.error, t.errors.genericBooking)}</p>
       )}
 
       {visibleBookings.length === 0 ? (
-        <p>No active bookings found.</p>
+        <p>{t.bookings.noBookings}</p>
       ) : (
         <table>
           <thead>
             <tr>
-              <th>Charger</th>
-              <th>Driver</th>
-              <th>Start (UK)</th>
-              <th>End (UK)</th>
-              <th>Duration</th>
-              <th>Estimated clean</th>
-              <th>Action</th>
+              <th>{t.bookings.colCharger}</th>
+              <th>{t.bookings.colDriver}</th>
+              <th>{t.bookings.colStart}</th>
+              <th>{t.bookings.colEnd}</th>
+              <th>{t.bookings.colDuration}</th>
+              <th>{t.bookings.colClean}</th>
+              <th>{t.bookings.colAction}</th>
             </tr>
           </thead>
           <tbody>
@@ -79,21 +97,24 @@ export function BookingList({ bookings, selectedChargerId }: BookingListProps) {
                     {booking.chargerCode} ({booking.chargerName})
                   </td>
                   <td>{booking.driverName}</td>
-                  <td>{formatGridDateTime(booking.startTime)}</td>
-                  <td>{formatGridDateTime(booking.endTime)}</td>
+                  <td>{formatGridDateTime(booking.startTime, lang)}</td>
+                  <td>{formatGridDateTime(booking.endTime, lang)}</td>
                   <td>{booking.durationHours}h</td>
                   <td>
                     {booking.estimatedCleanPerc !== null
                       ? `${booking.estimatedCleanPerc.toFixed(1)}%`
-                      : 'N/A'}
+                      : t.bookings.naLabel}
                   </td>
                   <td>
+                    <button type="button" onClick={() => handleExportIcs(booking)}>
+                      {t.bookings.addToCalendarIcs}
+                    </button>{' '}
                     <button
                       type="button"
                       disabled={isRowCancelling}
                       onClick={() => handleCancel(booking.id)}
                     >
-                      {isRowCancelling ? 'Cancelling...' : 'Cancel booking'}
+                      {isRowCancelling ? t.bookings.cancelling : t.bookings.cancelBooking}
                     </button>
                   </td>
                 </tr>

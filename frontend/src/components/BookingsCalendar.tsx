@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n';
 import type { BookingData, ChargerData } from '../types/api';
 import { buildDayGridRows } from '../utils/calendar';
 import { formatGridTime, getTodayGridDate, shiftCalendarDate } from '../utils/dateTime';
@@ -17,6 +18,7 @@ export function BookingsCalendar({
   bookings,
   onPickFreeSlot,
 }: BookingsCalendarProps) {
+  const { t } = useI18n();
   const today = getTodayGridDate();
   const tomorrow = shiftCalendarDate(today, 1);
   const dayAfter = shiftCalendarDate(today, 2);
@@ -24,32 +26,34 @@ export function BookingsCalendar({
 
   return (
     <div>
-      <h3>Bookings Calendar ({selectedDate}, Europe/London)</h3>
+      <h3>
+        {t.bookings.calendarTitle} ({selectedDate}, Europe/London)
+      </h3>
 
       <div>
         <button
           type="button"
           onClick={() => onChangeDate(shiftCalendarDate(selectedDate, -1))}
         >
-          &lt; Previous day
+          {t.bookings.prevDay}
         </button>
         <button type="button" onClick={() => onChangeDate(today)}>
-          Today
+          {t.bookings.today}
         </button>
         <button type="button" onClick={() => onChangeDate(tomorrow)}>
-          Tomorrow
+          {t.bookings.tomorrow}
         </button>
         <button type="button" onClick={() => onChangeDate(dayAfter)}>
-          Day after
+          {t.bookings.dayAfter}
         </button>
         <button
           type="button"
           onClick={() => onChangeDate(shiftCalendarDate(selectedDate, 1))}
         >
-          Next day &gt;
+          {t.bookings.nextDay}
         </button>
 
-        <label htmlFor="calendar-date-picker"> Jump to date: </label>
+        <label htmlFor="calendar-date-picker"> {t.bookings.jumpToDate} </label>
         <input
           id="calendar-date-picker"
           type="date"
@@ -63,12 +67,12 @@ export function BookingsCalendar({
       </div>
 
       {chargers.length === 0 ? (
-        <p>No chargers to display on calendar.</p>
+        <p>{t.bookings.noChargersCalendar}</p>
       ) : (
         <table>
           <thead>
             <tr>
-              <th>Time (UK)</th>
+              <th>{t.bookings.timeColumn}</th>
               {chargers.map((charger) => (
                 <th key={charger.id}>
                   {charger.code} ({charger.powerKw} kW)
@@ -89,8 +93,8 @@ export function BookingsCalendar({
                     const { booking, spanSlots, clampedStartIso, clampedEndIso } = cell.block;
                     const cleanText =
                       booking.estimatedCleanPerc !== null
-                        ? `${booking.estimatedCleanPerc.toFixed(1)}% clean`
-                        : 'N/A';
+                        ? `${booking.estimatedCleanPerc.toFixed(1)}% ${t.bookings.cleanSuffix}`
+                        : t.bookings.naLabel;
                     return (
                       <td key={charger.id} rowSpan={spanSlots}>
                         <strong>{booking.driverName}</strong> ({formatGridTime(clampedStartIso)}–
@@ -104,7 +108,7 @@ export function BookingsCalendar({
                         type="button"
                         onClick={() => onPickFreeSlot(charger.id, selectedDate, row.slotLabel)}
                       >
-                        Free ({row.slotLabel})
+                        {t.bookings.freeSlot} ({row.slotLabel})
                       </button>
                     </td>
                   );

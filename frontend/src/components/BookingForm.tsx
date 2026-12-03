@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError } from '../api/client';
 import { useCreateBooking } from '../hooks/useBookings';
+import { useI18n } from '../i18n/useI18n';
 import type { BookingData, ChargerData } from '../types/api';
 import {
   formatGridDateTime,
@@ -25,27 +25,6 @@ interface BookingFormProps {
   onChangeTarget: (nextTarget: BookingTarget) => void;
 }
 
-function getBookingErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    switch (error.code) {
-      case 'BOOKING_CONFLICT':
-        return 'Selected charger is already booked during this time window. Please choose another time slot or another charger.';
-      case 'BOOKING_IN_PAST':
-        return 'Booking start time cannot be in the past.';
-      case 'INVALID_START_TIME':
-        return 'Booking start time must align with 30-minute intervals (:00 or :30).';
-      case 'CHARGER_NOT_FOUND':
-        return 'Selected charger does not exist.';
-      default:
-        return `${error.code}: ${error.message}`;
-    }
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return 'Failed to create booking.';
-}
-
 export function BookingForm({
   chargers,
   selectedChargerId,
@@ -53,6 +32,7 @@ export function BookingForm({
   target,
   onChangeTarget,
 }: BookingFormProps) {
+  const { lang, t, translateApiError } = useI18n();
   const createBooking = useCreateBooking();
   const [driverName, setDriverName] = useState<string>('');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -68,18 +48,18 @@ export function BookingForm({
     setLastCreated(null);
 
     if (selectedChargerId === null) {
-      setLocalError('Please select a charger first.');
+      setLocalError(t.bookings.selectChargerFirst);
       setErrorSignature(currentSignature);
       return;
     }
     const trimmedDriver = driverName.trim();
     if (!trimmedDriver) {
-      setLocalError('Driver name is required.');
+      setLocalError(t.bookings.driverRequired);
       setErrorSignature(currentSignature);
       return;
     }
     if (!target.date) {
-      setLocalError('Start date is required.');
+      setLocalError(t.bookings.dateRequired);
       setErrorSignature(currentSignature);
       return;
     }
@@ -106,15 +86,18 @@ export function BookingForm({
   const showError = errorSignature === currentSignature;
   const errorMessage = !showError
     ? null
-    : (localError ?? (createBooking.isError ? getBookingErrorMessage(createBooking.error) : null));
+    : (localError ??
+      (createBooking.isError
+        ? translateApiError(createBooking.error, t.errors.genericBooking)
+        : null));
 
   return (
     <div>
-      <h3>New Booking (Europe/London)</h3>
+      <h3>{t.bookings.formTitle}</h3>
 
       <form onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="booking-charger">Charger: </label>
+          <label htmlFor="booking-charger">{t.bookings.chargerLabel} </label>
           <select
             id="booking-charger"
             value={selectedChargerId ?? ''}
@@ -130,19 +113,19 @@ export function BookingForm({
         </div>
 
         <div>
-          <label htmlFor="booking-driver">Driver name: </label>
+          <label htmlFor="booking-driver">{t.bookings.driverLabel} </label>
           <input
             id="booking-driver"
             type="text"
             maxLength={100}
             value={driverName}
             onChange={(e) => setDriverName(e.target.value)}
-            placeholder="e.g. Anna Nowak"
+            placeholder={t.bookings.driverPlaceholder}
           />
         </div>
 
         <div>
-          <label htmlFor="booking-date">Start date (UK): </label>
+          <label htmlFor="booking-date">{t.bookings.dateLabel} </label>
           <input
             id="booking-date"
             type="date"
@@ -153,7 +136,7 @@ export function BookingForm({
         </div>
 
         <div>
-          <label htmlFor="booking-time">Start time (UK, 30-min grid): </label>
+          <label htmlFor="booking-time">{t.bookings.timeLabel} </label>
           <select
             id="booking-time"
             value={target.time}
@@ -168,7 +151,7 @@ export function BookingForm({
         </div>
 
         <div>
-          <label htmlFor="booking-duration">Duration (hours): </label>
+          <label htmlFor="booking-duration">{t.bookings.durationLabel} </label>
           <select
             id="booking-duration"
             value={target.durationHours}
@@ -188,13 +171,14 @@ export function BookingForm({
 
         {lastCreated && (
           <p role="status">
-            Booking #{lastCreated.id} created for {lastCreated.chargerCode}:{' '}
-            {formatGridDateTime(lastCreated.startTime)} to {formatGridDateTime(lastCreated.endTime)}
+            {t.bookings.createdPrefix} #{lastCreated.id} {t.bookings.createdFor}{' '}
+            {lastCreated.chargerCode}: {formatGridDateTime(lastCreated.startTime, lang)}{' '}
+            {t.bookings.createdTo} {formatGridDateTime(lastCreated.endTime, lang)}
           </p>
         )}
 
         <button type="submit" disabled={createBooking.isPending || selectedChargerId === null}>
-          {createBooking.isPending ? 'Saving booking...' : 'Book charger'}
+          {createBooking.isPending ? t.bookings.savingBooking : t.bookings.saveBooking}
         </button>
       </form>
     </div>

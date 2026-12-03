@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n';
 import type { ChargerData } from '../types/api';
 
 interface ChargerSelectorProps {
@@ -11,13 +12,15 @@ export function ChargerSelector({
   selectedChargerId,
   onSelectCharger,
 }: ChargerSelectorProps) {
+  const { t } = useI18n();
+
   return (
     <div>
-      <h3>Chargers</h3>
+      <h3>{t.bookings.chargersTitle}</h3>
       {chargers.length === 0 ? (
-        <p>No chargers available.</p>
+        <p>{t.bookings.noChargers}</p>
       ) : (
-        <div role="group" aria-label="Available EV chargers">
+        <div role="group" aria-label={t.bookings.chargersGroupLabel}>
           {chargers.map((charger) => {
             const isSelected = charger.id === selectedChargerId;
             return (
@@ -29,7 +32,7 @@ export function ChargerSelector({
                 >
                   <strong>{charger.code}</strong> — {charger.name} ({charger.location},{' '}
                   {charger.powerKw} kW, {charger.connectorType})
-                  {isSelected ? ' [Selected]' : ''}
+                  {isSelected ? ` [${t.bookings.selectedBadge}]` : ''}
                 </button>
               </div>
             );

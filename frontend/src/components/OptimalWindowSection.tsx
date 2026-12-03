@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ApiError } from '../api/client';
 import { useChargingWindow } from '../hooks/useEnergy';
+import { useI18n } from '../i18n/useI18n';
 import { crossesGridMidnight, formatGridDateTime } from '../utils/dateTime';
 
 const HOUR_OPTIONS = [1, 2, 3, 4, 5, 6] as const;
@@ -14,30 +15,25 @@ interface OptimalWindowSectionProps {
   onUseWindow: (draft: BookingDraft) => void;
 }
 
-function getWindowErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.code === 'FORECAST_UNAVAILABLE' || error.status === 503) {
-      return `Charging window forecast is currently unavailable (${error.code}). Please try again later.`;
-    }
-    return `${error.code}: ${error.message}`;
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return 'Failed to calculate optimal charging window.';
-}
-
 export function OptimalWindowSection({ onUseWindow }: OptimalWindowSectionProps) {
+  const { lang, t, translateApiError } = useI18n();
   const [hours, setHours] = useState<number>(2);
   const windowQuery = useChargingWindow(hours);
 
+  function formatError(error: unknown): string {
+    if (error instanceof ApiError && (error.code === 'FORECAST_UNAVAILABLE' || error.status === 503)) {
+      return t.errors.windowUnavailable;
+    }
+    return translateApiError(error, t.errors.genericWindow);
+  }
+
   return (
     <section>
-      <h2>2. Optimal Charging Window (1-6h)</h2>
+      <h2>{t.window.heading}</h2>
 
       <div>
-        <p>Select charging duration:</p>
-        <div role="group" aria-label="Charging duration in hours">
+        <p>{t.window.selectDuration}</p>
+        <div role="group" aria-label={t.window.durationGroupLabel}>
           {HOUR_OPTIONS.map((option) => (
             <button
               key={option}
@@ -50,49 +46,51 @@ export function OptimalWindowSection({ onUseWindow }: OptimalWindowSectionProps)
           ))}
         </div>
         <p>
-          {hours} {hours === 1 ? 'hour' : 'hours'} = {hours * 2} continuous 30-minute forecast slots
+          {hours} {hours === 1 ? t.window.hourSingular : t.window.hourPlural} = {hours * 2}{' '}
+          {t.window.slotsSuffix}
         </p>
       </div>
 
-      {windowQuery.isPending && <p role="status">Searching for the cleanest charging window...</p>}
+      {windowQuery.isPending && <p role="status">{t.window.searching}</p>}
 
       {windowQuery.isError && (
         <div role="alert">
-          <p>{getWindowErrorMessage(windowQuery.error)}</p>
+          <p>{formatError(windowQuery.error)}</p>
           <button
             type="button"
             onClick={() => windowQuery.refetch()}
             disabled={windowQuery.isFetching}
           >
-            {windowQuery.isFetching ? 'Retrying...' : 'Retry'}
+            {windowQuery.isFetching ? t.window.retrying : t.window.retry}
           </button>
         </div>
       )}
 
       {windowQuery.isSuccess && (
         <article>
-          {windowQuery.isFetching && <p role="status">Updating window...</p>}
+          {windowQuery.isFetching && <p role="status">{t.window.updating}</p>}
 
           <p>
-            Average clean energy share:{' '}
+            {t.window.avgCleanShare}{' '}
             <strong>{windowQuery.data.cleanenergypercentage.toFixed(2)}%</strong>
           </p>
           <p>
-            Start: <strong>{formatGridDateTime(windowQuery.data.start)}</strong>
+            {t.window.start}{' '}
+            <strong>{formatGridDateTime(windowQuery.data.start, lang)}</strong>
           </p>
           <p>
-            End: <strong>{formatGridDateTime(windowQuery.data.end)}</strong>
+            {t.window.end} <strong>{formatGridDateTime(windowQuery.data.end, lang)}</strong>
           </p>
 
           {crossesGridMidnight(windowQuery.data.start, windowQuery.data.end) && (
             <p>
-              <strong>Crosses midnight (+1 day)</strong>
+              <strong>{t.window.crossesMidnight}</strong>
             </p>
           )}
 
           {windowQuery.data.partialdata && (
             <p role="note">
-              Calculated with partial or cached forecast data ({windowQuery.data.timeframe}h window).
+              {t.window.partialWindowNote} ({windowQuery.data.timeframe}h)
             </p>
           )}
 
@@ -105,7 +103,7 @@ export function OptimalWindowSection({ onUseWindow }: OptimalWindowSectionProps)
               })
             }
           >
-            Use this window in booking
+            {t.window.useInBooking}
           </button>
         </article>
       )}

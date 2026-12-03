@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ApiError } from '../api/client';
 import { useBookings, useChargers } from '../hooks/useBookings';
+import { useI18n } from '../i18n/useI18n';
 import { BookingForm, type BookingTarget } from './BookingForm';
 import { BookingList } from './BookingList';
 import { BookingsCalendar } from './BookingsCalendar';
@@ -13,22 +13,13 @@ interface BookingsSectionProps {
   onChangeCalendarDate: (nextDate: string) => void;
 }
 
-function getLoadErrorText(error: unknown): string {
-  if (error instanceof ApiError) {
-    return `${error.code}: ${error.message}`;
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return 'Failed to load charger booking data.';
-}
-
 export function BookingsSection({
   bookingTarget,
   onChangeBookingTarget,
   calendarDate,
   onChangeCalendarDate,
 }: BookingsSectionProps) {
+  const { t, translateApiError } = useI18n();
   const chargersQuery = useChargers();
   const bookingsQuery = useBookings();
   const [selectedChargerId, setSelectedChargerId] = useState<number | null>(null);
@@ -46,18 +37,24 @@ export function BookingsSection({
 
   return (
     <section>
-      <h2>3. Charger Bookings &amp; Calendar</h2>
+      <h2>{t.bookings.heading}</h2>
 
       {(chargersQuery.isPending || bookingsQuery.isPending) && (
-        <p role="status">Loading chargers and bookings...</p>
+        <p role="status">{t.bookings.loading}</p>
       )}
 
       {chargersQuery.isError && (
-        <p role="alert">Chargers error: {getLoadErrorText(chargersQuery.error)}</p>
+        <p role="alert">
+          {t.bookings.chargersErrorPrefix}{' '}
+          {translateApiError(chargersQuery.error, t.errors.genericBooking)}
+        </p>
       )}
 
       {bookingsQuery.isError && (
-        <p role="alert">Bookings error: {getLoadErrorText(bookingsQuery.error)}</p>
+        <p role="alert">
+          {t.bookings.bookingsErrorPrefix}{' '}
+          {translateApiError(bookingsQuery.error, t.errors.genericBooking)}
+        </p>
       )}
 
       {chargersQuery.data && bookingsQuery.data && (
@@ -84,7 +81,11 @@ export function BookingsSection({
             onPickFreeSlot={handlePickFreeSlot}
           />
 
-          <BookingList bookings={bookingsQuery.data} selectedChargerId={effectiveChargerId} />
+          <BookingList
+            bookings={bookingsQuery.data}
+            chargers={chargersQuery.data}
+            selectedChargerId={effectiveChargerId}
+          />
         </div>
       )}
     </section>
